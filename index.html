@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>Чёрный Мох | Загородная гостиница — лес, тишина, уединение</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+#dbStatus {
+    position: fixed;
+    bottom: 100px;
+    right: 16px;
+    background: #1F2E22;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-family: monospace;
+    color: #C6955E;
+    z-index: 999;
+    border: 1px solid #3A5432;
+}
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0A140E;
+            color: #E2EBD9;
+            line-height: 1.5;
+            overflow-x: hidden;
+            padding-bottom: 80px;
+        }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #1A2E1E; }
+        ::-webkit-scrollbar-thumb { background: #B88A54; border-radius: 4px; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .page { display: none; animation: fadeIn 0.35s ease; }
+        .page.active-page { display: block; }
+
+        .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+        h1, h2, h3, .hero-badge, .room-card h3, .review-author, .faq-question {
+            font-family: 'Cormorant Garamond', serif;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+        h2 { font-size: 2.2rem; margin-bottom: 1rem; }
+        .section-sub {
+            font-size: 0.7rem;
+            letter-spacing: 4px;
+            color: #B88A54;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: 500;
+            transition: 0.2s;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            border: none;
+        }
+        .btn-primary { background: #5E412B; color: #FCF6E8; }
+        .btn-primary:hover { background: #7A5A3F; transform: translateY(-2px); }
+        .btn-outline { border: 1px solid #B88A54; background: transparent; color: #E2D9CE; }
+        .btn-outline:hover { background: rgba(184, 138, 84, 0.1); }
+
+        /* TAB BAR */
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #111F15;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 12px 12px;
+            z-index: 1100;
+            border-top: 1px solid #3A5432;
+        }
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: none;
+            border: none;
+            color: #B6CBA8;
+            font-size: 0.6rem;
+            gap: 4px;
+            cursor: pointer;
+            padding: 6px 8px;
+            border-radius: 32px;
+            font-family: 'Inter', sans-serif;
+            flex: 1;
+            max-width: 70px;
+        }
+        .tab-item i { font-size: 1.2rem; }
+        .tab-item.active, .tab-item:hover { background: #2D4632; color: #E5CFA8; }
+
+        section { padding: 50px 0; }
+
+        /* Hero */
+        .hero-section {
+            min-height: 65vh;
+            display: flex;
+            align-items: center;
+            background: linear-gradient(135deg, #0A180F 0%, #112718 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-title { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; }
+        .hero-badge {
+            display: inline-block;
+            background: #1F2E22;
+            padding: 5px 18px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            margin-bottom: 20px;
+            color: #C6955E;
+        }
+        .text-block { margin: 20px 0; color: #CFE2C4; line-height: 1.6; }
+
+        /* Карточки */
+        .rooms-grid, .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 28px;
+            margin-top: 32px;
+        }
+        .room-card, .service-card {
+            background: #17241A;
+            border-radius: 24px;
+            padding: 24px;
+            border: 1px solid #3A5432;
+            transition: 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .room-card:hover, .service-card:hover {
+            background: #1F2E22;
+            border-color: #C6955E;
+        }
+        .room-img {
+            height: 200px;
+            background-size: cover;
+            background-position: center;
+            border-radius: 18px;
+            margin-bottom: 20px;
+        }
+        .room-price { color: #C6955E; margin: 8px 0; font-weight: 600; }
+
+        /* Галерея */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 32px;
+        }
+        .gallery-item {
+            aspect-ratio: 1 / 1;
+            background-size: cover;
+            background-position: center;
+            border-radius: 20px;
+            transition: 0.2s;
+            border: 1px solid #3A5432;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .gallery-item:hover { transform: scale(1.02); border-color: #C6955E; }
+        .gallery-item.large { grid-column: span 2; aspect-ratio: 2 / 1; }
+
+        /* Отзывы */
+        .reviews-slider {
+            display: flex;
+            overflow-x: auto;
+            gap: 20px;
+            padding: 20px 4px 30px;
+            scroll-snap-type: x mandatory;
+        }
+        .review-card {
+            flex: 0 0 300px;
+            background: #1C2B20;
+            border-radius: 24px;
+            padding: 24px;
+            border: 1px solid #3A5432;
+            scroll-snap-align: start;
+            transition: 0.3s;
+            opacity: 0;
+            transform: translateX(20px);
+            animation: slideInReview 0.5s forwards;
+        }
+        @keyframes slideInReview {
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .review-text { font-style: italic; margin-bottom: 16px; color: #D4E2CC; }
+        .review-author { font-weight: 600; color: #C6955E; }
+
+        /* FAQ */
+        .faq-list { max-width: 800px; margin: 0 auto; }
+        .faq-item {
+            background: #1A2A1E;
+            margin-bottom: 16px;
+            border-radius: 20px;
+            border: 1px solid #3A5432;
+            transition: 0.2s;
+        }
+        .faq-question {
+            display: flex;
+            justify-content: space-between;
+            padding: 18px 24px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            color: #E5CFA8;
+        }
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding: 0 24px;
+            color: #CADFC0;
+        }
+        .faq-item.active .faq-answer { max-height: 120px; padding: 0 24px 20px 24px; }
+
+        /* ========== ТЕМАТИЧЕСКИЕ АНИМАЦИИ (CSS) ========== */
+
+        /* 1. Падающие листья (Главная страница) */
+        .falling-leaves {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .leaf-particle {
+            position: absolute;
+            top: -20px;
+            color: #8FBC8F;
+            font-size: 1rem;
+            opacity: 0.5;
+            animation: fallLinear linear infinite;
+        }
+        @keyframes fallLinear {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0.6; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* 2. Мерцание костра (в каждой карточке номера) */
+        @keyframes fireFlicker {
+            0%, 100% { text-shadow: 0 0 2px #E5B883; opacity: 0.8; }
+            50% { text-shadow: 0 0 12px #FFAA55; opacity: 1; }
+        }
+        .fire-glow {
+            animation: fireFlicker 1.2s infinite alternate;
+            display: inline-block;
+        }
+
+        /* 3. Пар от бани (страница услуг) */
+        .steam-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            border-radius: 24px;
+        }
+        .steam-particle {
+            position: absolute;
+            bottom: 0;
+            width: 30px;
+            height: 30px;
+            background: rgba(200, 210, 190, 0.15);
+            border-radius: 50%;
+            animation: steamRise 3s infinite ease-out;
+        }
+        @keyframes steamRise {
+            0% { transform: translateY(0) scale(0.5); opacity: 0.5; }
+            100% { transform: translateY(-150px) scale(1.8); opacity: 0; }
+        }
+
+        /* 4. Светлячки (галерея) */
+        .firefly-particle {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: #E5B883;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #FFAA55;
+            animation: flyRandom 5s infinite alternate;
+            pointer-events: none;
+        }
+        @keyframes flyRandom {
+            0% { transform: translate(0, 0); opacity: 0.3; }
+            100% { transform: translate(40px, -50px); opacity: 1; }
+        }
+
+        /* 5. Мерцающий маяк (контакты) */
+        @keyframes beaconPulse {
+            0% { box-shadow: 0 0 0 0 rgba(200, 149, 94, 0.4); }
+            70% { box-shadow: 0 0 0 20px rgba(200, 149, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(200, 149, 94, 0); }
+        }
+        .beacon-pulse {
+            animation: beaconPulse 2s infinite;
+        }
+
+        /* Туман */
+        .mist-overlay {
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 300%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(200, 210, 190, 0.08), rgba(200, 210, 190, 0.15), rgba(200, 210, 190, 0.08), transparent);
+            animation: mistMove 12s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes mistMove {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(50%); }
+        }
+
+        /* Модалка */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #0A140Ee6;
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: #17241A;
+            max-width: 450px;
+            width: 90%;
+            border-radius: 32px;
+            padding: 32px;
+            border: 1px solid #5C7A50;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 0.75rem; color: #C6955E; }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            background: #1F2E22;
+            border: 1px solid #4A6840;
+            border-radius: 32px;
+            color: #F0E5D8;
+            font-family: inherit;
+        }
+        .modal-close { float: right; font-size: 26px; cursor: pointer; color: #C6955E; }
+
+        footer {
+            background: #0A140E;
+            padding: 30px 0;
+            text-align: center;
+            border-top: 1px solid #2F4A2A;
+            font-size: 0.7rem;
+        }
+
+        @media (max-width: 750px) {
+            .hero-title { font-size: 2rem; }
+            .tab-item span { font-size: 0.55rem; }
+            .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<main id="app">
+    <!-- ГЛАВНАЯ СТРАНИЦА + падающие листья + туман -->
+    <div id="page-home" class="page active-page">
+        <section class="hero-section">
+            <div class="falling-leaves" id="leavesHome"></div>
+            <div class="mist-overlay"></div>
+            <div class="container">
+                <div class="hero-badge"><i class="fas fa-tree"></i> ЧЁРНЫЙ МОХ</div>
+                <h1 class="hero-title">Чёрный Мох<br>тишина между сосен</h1>
+                <p class="text-block">Затерянные избы в сердце векового леса. Печи, баня по-чёрному, полное уединение и звёздное небо.</p>
+                <button class="btn btn-primary" data-modal="booking">Забронировать избу</button>
+            </div>
+        </section>
+
+        <section>
+            <div class="container">
+                <div class="section-sub"><i class="fas fa-leaf"></i> ЛЕСНОЕ УБЕЖИЩЕ</div>
+                <h2>Где мох растёт на крышах</h2>
+                <p class="text-block">40 гектаров карельского леса, избы с печами, баня по-чёрному. Без вайфая, зато с дровами и тишиной.</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- НОМЕРА + мерцание костра -->
+    <div id="page-rooms" class="page">
+        <section><div class="container"><div class="section-sub"><i class="fas fa-bed"></i> НАШИ ИЗБЫ</div><h2>Три лица лесного дома</h2><div class="rooms-grid" id="roomsGrid"></div></div></section>
+    </div>
+
+    <!-- УСЛУГИ + пар от бани -->
+    <div id="page-services" class="page">
+        <section><div class="container"><div class="section-sub"><i class="fas fa-leaf"></i> ЛЕСНЫЕ РАДОСТИ</div><h2>Чем заняться в тишине</h2><div class="services-grid" id="servicesGrid"></div></div></section>
+    </div>
+
+    <!-- ГАЛЕРЕЯ + светлячки -->
+    <div id="page-gallery" class="page">
+        <section><div class="container"><div class="section-sub"><i class="fas fa-camera"></i> НАША ТЕРРИТОРИЯ</div><h2>Лесной хутор «Чёрный Мох»</h2><div class="gallery-grid" id="galleryGrid"></div><div id="firefliesGallery"></div></div></section>
+    </div>
+
+    <!-- ОТЗЫВЫ + плавное появление -->
+    <div id="page-reviews" class="page">
+        <section><div class="container"><div class="section-sub"><i class="fas fa-star"></i> ГОЛОСА ГОСТЕЙ</div><h2>Истории тех, кто уходил в глушь</h2><div class="reviews-slider" id="reviewsSlider"></div></div></section>
+    </div>
+
+    <!-- ВОПРОСЫ + аккордеон с анимацией -->
+    <div id="page-faq" class="page">
+        <section><div class="container"><div class="section-sub"><i class="fas fa-question"></i> ОТВЕТЫ НА ВОПРОСЫ</div><h2>Часто задаваемые вопросы</h2><div class="faq-list" id="faqList"></div></div></section>
+    </div>
+
+    <!-- КОНТАКТЫ + мерцающий маяк --><div id="dbStatus">Загрузка базы данных...</div>
+    <div id="page-contact" class="page">
+        <section><div class="container"><div class="section-sub"><i class="fas fa-map-marker-alt"></i> ДОРОГА К ЛЕСУ</div><h2>Как найти затерянный хутор</h2>
+        <p class="text-block">Карелия, Лахденпохский район, урочище Чёрный Мох. Трансфер на УАЗике: 1500 ₽.</p>
+        <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin: 30px 0;">
+            <div class="beacon-pulse" style="width: 50px; height: 50px; background: #C6955E; border-radius: 50%;"></div>
+            <div>
+                <p><i class="fas fa-phone-alt"></i> +7 (921) 888-12-34</p>
+                <p><i class="fas fa-envelope"></i> les@cherniy-moh.ru</p>
+            </div>
+        </div>
+        <button class="btn btn-primary" data-modal="booking">Забронировать сейчас</button>
+        </div></section>
+    </div>
+</main>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+    <button class="tab-item" data-page="home"><i class="fas fa-home"></i><span>Главная</span></button>
+    <button class="tab-item" data-page="rooms"><i class="fas fa-bed"></i><span>Номера</span></button>
+    <button class="tab-item" data-page="services"><i class="fas fa-leaf"></i><span>Услуги</span></button>
+    <button class="tab-item" data-page="gallery"><i class="fas fa-camera"></i><span>Галерея</span></button>
+    <button class="tab-item" data-page="reviews"><i class="fas fa-star"></i><span>Отзывы</span></button>
+    <button class="tab-item" data-page="faq"><i class="fas fa-question"></i><span>Вопросы</span></button>
+    <button class="tab-item" data-page="contact"><i class="fas fa-map-pin"></i><span>Контакты</span></button>
+</div>
+
+<!-- МОДАЛКА -->
+<div id="bookingModal" class="modal">
+    <div class="modal-content"><span class="modal-close">&times;</span>
+        <h3 style="margin-bottom: 8px;">Затеряться в Чёрном Мхе</h3>
+        <form id="bookingForm">
+            <div class="form-group"><label>Имя</label><input type="text" id="guestName" required></div>
+            <div class="form-group"><label>Телефон</label><input type="text" id="guestPhone" required></div>
+            <div class="form-group"><label>Домик</label><select id="roomSelect"><option>Изба у ручья</option><option>Дом лесника</option><option>Мансарда со звездами</option></select></div>
+            <div class="form-group"><label>Дата заезда</label><input type="date" id="checkIn" required></div>
+            <div class="form-group"><label>Дата отъезда</label><input type="date" id="checkOut" required></div>
+            <button type="submit" class="btn btn-primary" style="width:100%">Отправить заявку</button>
+        </form>
+    </div>
+</div>
+
+<footer>
+    <div class="container">
+        <p>Чёрный Мох — лес, где останавливается время. Каждая страница оживает своей анимацией.</p>
+    </div>
+</footer>
+
+<script>
+    // ========== ГЕНЕРАЦИЯ АНИМАЦИЙ НА КАЖДОЙ СТРАНИЦЕ ==========
+
+    // 1. Падающие листья на главной
+    const leavesContainer = document.getElementById('leavesHome');
+    if(leavesContainer) {
+        for(let i = 0; i < 35; i++) {
+            const leaf = document.createElement('i');
+            leaf.className = `fas fa-leaf leaf-particle`;
+            leaf.style.left = Math.random() * 100 + '%';
+            leaf.style.animationDuration = 3 + Math.random() * 5 + 's';
+            leaf.style.animationDelay = Math.random() * 8 + 's';
+            leaf.style.fontSize = 0.7 + Math.random() * 0.8 + 'rem';
+            leaf.style.opacity = 0.3 + Math.random() * 0.4;
+            leavesContainer.appendChild(leaf);
+        }
+    }
+
+    // 2. Светлячки в галерее
+    const gallerySection = document.getElementById('page-gallery');
+    if(gallerySection) {
+        const flyContainer = document.createElement('div');
+        flyContainer.style.position = 'relative';
+        flyContainer.style.minHeight = '100px';
+        flyContainer.style.marginTop = '20px';
+        for(let i = 0; i < 25; i++) {
+            const fly = document.createElement('div');
+            fly.className = 'firefly-particle';
+            fly.style.left = Math.random() * 95 + '%';
+            fly.style.top = Math.random() * 90 + '%';
+            fly.style.animationDuration = 3 + Math.random() * 5 + 's';
+            fly.style.animationDelay = Math.random() * 4 + 's';
+            flyContainer.appendChild(fly);
+        }
+        const galleryGrid = document.querySelector('#page-gallery .gallery-grid');
+        if(galleryGrid) galleryGrid.after(flyContainer);
+    }
+
+    // 3. Пар от бани на странице услуг
+    const servicesSection = document.getElementById('page-services');
+    if(servicesSection) {
+        const serviceCards = document.querySelectorAll('#servicesGrid .service-card');
+        serviceCards.forEach(card => {
+            const steamDiv = document.createElement('div');
+            steamDiv.className = 'steam-overlay';
+            for(let i = 0; i < 6; i++) {
+                const steam = document.createElement('div');
+                steam.className = 'steam-particle';
+                steam.style.left = 15 + Math.random() * 70 + '%';
+                steam.style.animationDuration = 2 + Math.random() * 2.5 + 's';
+                steam.style.animationDelay = Math.random() * 3 + 's';
+                steam.style.width = 20 + Math.random() * 25 + 'px';
+                steam.style.height = steam.style.width;
+                steamDiv.appendChild(steam);
+            }
+            card.style.position = 'relative';
+            card.appendChild(steamDiv);
+        });
+    }
+
+    // ========== ДАННЫЕ ДЛЯ КОНТЕНТА ==========
+    const roomsData = [
+        { name: "Изба у ручья", price: "9 400 ₽", desc: "Сруб из лиственницы, печь-голландка, веранда над ручьём.", img: "https://sun9-13.userapi.com/s/v1/ig2/laqqKXmSr3AyZVpf1a_k3BiVZfQMtGouDe9-TcbZ5JPhQH7YeszCegjQcdwHYj0or75FwEmRgkSG5pTveoiNMWcR.jpg?quality=95&as=32x29,48x44,72x66,108x99,160x147,240x221,360x331,480x441,540x496,640x588,720x662,1024x941&from=bu&u=eUthGE9s0INGQ_ARaCOwfMdC1VaS2t5EnX5DYG61Q0E&cs=1024x0" },
+        { name: "Дом лесника", price: "14 200 ₽", desc: "Просторный сруб с камином, баня-бочка.", img: "https://sun9-40.userapi.com/s/v1/ig2/saY4l9xnS6a_tzTkNc7NIAw-vCiceqBzjozAkZIXeKvjsqQ6afT8AtIoVDA8Kdsr5maeWL9FjfBpCvXmy0t6VEi4.jpg?quality=95&as=32x29,48x44,72x66,108x99,160x146,240x219,360x329,480x439,540x494,640x585,720x658,1024x936&from=bu&u=r9tQVUuLPsJRAPGg1oGADg7zMu5GLLT_5KtNHVGes3k&cs=1024x0" },
+        { name: "Мансарда со звездами", price: "10 800 ₽", desc: "Слуховое окно — звёздное небо прямо с кровати.", img: "https://sun9-56.userapi.com/s/v1/ig2/bawvhez0-TJIlCc0wvXAZQZxI9lQmhrJhLUq1ff0uwZ5Ja0OUVp3WyLvYBHr4hlfIdSQMp4O0MnNzLkqYB3y2ShI.jpg?quality=95&as=32x28,48x43,72x64,108x96,160x142,240x213,360x320,480x426,540x479,640x568,720x639,1024x909&from=bu&u=IfqP3zZk78zWK13Gef3GYLx9fOW8_RK0gdO3jwzp4Q0&cs=1024x0" }
+    ];
+    const servicesList = ["Русская баня", "Экотропы", "Сбор трав", "Кострище", "Рыбалка", "Фотоохота"];
+    const galleryImages = [
+        "https://sun9-24.userapi.com/s/v1/ig2/ah1T6aSjDhkQQfDVNqQZj91cdhND8vXvtkTU_rXJtV6z4BSf5S_wa7ROVJkpOP5nlmWa3z4AXOSLHCNGabzKyHHl.jpg?quality=95&as=32x32,48x48,72x72,108x108,160x160,240x240,360x360,480x480,540x540,640x640,720x720,1024x1024&from=bu&u=p1IrDIx76m6QEM3jXxhUUYJfJwijxxajm0n9KR33KUQ&cs=1024x0",
+        "https://sun9-58.userapi.com/s/v1/ig2/-WAEKYaaF-1Dh4kmvzt4zTe-v2XGjrq9U2GyYLP9kmQu0mTg4Z67PFsauzDdc8mBT7VngUtfM9l7emwEWCpnZ7Gz.jpg?quality=95&as=32x32,48x48,72x72,108x108,160x160,240x240,360x360,480x480,540x540,640x640,720x720,1024x1024&from=bu&u=uc6aThp6k00rlIX0Hmetud_CuKhLwibJqrDvqEfG-eY&cs=1024x0",
+        "https://sun9-44.userapi.com/s/v1/ig2/_X0fOVQ3Ij4VdcwMbgxf4clQoGUOu425ltuQ5VNvAdRrTvT0ch4GjonoDfHHnA5XZLMv9cEtVi-52aavsnHTF2mf.jpg?quality=95&as=32x32,48x48,72x72,108x108,160x160,240x240,360x360,480x480,540x540,640x640,720x720,1024x1024&from=bu&u=-k7V_tQX6AmO2GRZK72hjlrZZ37h4jUpOIkC2pYJ2Go&cs=1024x0"
+    ];
+    const reviewsData = [
+        { text: "Абсолютный детокс от города. Спали под треск печи, утром туман над ручьём.", author: "Анна, Санкт-Петербург" },
+        { text: "Нет вайфая — лучшее решение. Парились в бане, гуляли по лесу.", author: "Олег и Наталья" },
+        { text: "Дом лесника — сказка. Камин, тишина, звезды.", author: "Дмитрий" }
+    ];
+    const faqItems = [
+        { q: "Есть ли интернет?", a: "Нет, только лес, звёзды и вы." },
+        { q: "Как топить печь?", a: "Дрова входят в стоимость, покажем при заселении." },
+        { q: "Можно ли с собакой?", a: "Да, предупредите заранее." },
+        { q: "Горячая вода?", a: "Да, титан на дровах." }
+    ];
+
+    // Рендер с добавлением анимации мерцания костра в карточках номеров
+    const roomsGrid = document.getElementById('roomsGrid');
+    if(roomsGrid) {
+        roomsData.forEach(r => {
+            roomsGrid.innerHTML += `<div class="room-card"><div class="room-img" style="background-image: url('${r.img}')"></div><h3>${r.name} <span class="fire-glow"><i class="fas fa-fire"></i></span></h3><div class="room-price">${r.price}</div><p>${r.desc}</p><button data-modal="booking" class="btn btn-primary" style="margin-top:16px; width:100%">Забронировать</button></div>`;
+        });
+    }
+    
+    const servicesGrid = document.getElementById('servicesGrid');
+    if(servicesGrid) servicesList.forEach(s => { servicesGrid.innerHTML += `<div class="service-card"><i class="fas fa-tree"></i><h3>${s}</h3><p>Погружение в лесную атмосферу</p></div>`; });
+    
+    const galleryGrid = document.getElementById('galleryGrid');
+    if(galleryGrid) galleryImages.forEach((url, i) => { let d = document.createElement('div'); d.className = 'gallery-item'; if(i===0) d.classList.add('large'); d.style.backgroundImage = `url('${url}')`; galleryGrid.appendChild(d); });
+    
+    const reviewsSlider = document.getElementById('reviewsSlider');
+    if(reviewsSlider) reviewsData.forEach((r, idx) => { reviewsSlider.innerHTML += `<div class="review-card" style="animation-delay: ${idx * 0.1}s"><div class="review-text">“${r.text}”</div><div class="review-author">— ${r.author}</div></div>`; });
+    
+    const faqList = document.getElementById('faqList');
+    if(faqList) {
+        faqItems.forEach(item => {
+            const div = document.createElement('div'); div.className = 'faq-item';
+            div.innerHTML = `<div class="faq-question">${item.q} <i class="fas fa-chevron-down"></i></div><div class="faq-answer"><p>${item.a}</p></div>`;
+            faqList.appendChild(div);
+        });
+        document.querySelectorAll('.faq-question').forEach(q => q.addEventListener('click', function() { this.parentElement.classList.toggle('active'); }));
+    }
+
+    // Навигация по табам
+    const pages = {
+        home: document.getElementById('page-home'), rooms: document.getElementById('page-rooms'), services: document.getElementById('page-services'),
+        gallery: document.getElementById('page-gallery'), reviews: document.getElementById('page-reviews'),
+        faq: document.getElementById('page-faq'), contact: document.getElementById('page-contact')
+    };
+    function showPage(pageId) {
+        Object.values(pages).forEach(p => p?.classList.remove('active-page'));
+        if(pages[pageId]) pages[pageId].classList.add('active-page');
+        document.querySelectorAll('.tab-item').forEach(btn => {
+            if(btn.getAttribute('data-page') === pageId) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.querySelectorAll('.tab-item').forEach(btn => btn.addEventListener('click', () => { const pg = btn.getAttribute('data-page'); if(pg && pages[pg]) showPage(pg); }));
+
+    // Модалка брони
+    const modal = document.getElementById('bookingModal');
+    document.querySelectorAll('[data-modal="booking"]').forEach(b => b.onclick = () => modal.style.display = 'flex');
+    document.querySelector('.modal-close')?.addEventListener('click', () => modal.style.display = 'none');
+    window.onclick = (e) => { if(e.target === modal) modal.style.display = 'none'; };
+    document.getElementById('bookingForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('guestName').value;
+        if(name) { alert(`${name}, заявка принята! Лес готовит баню. Мы свяжемся с вами.`); modal.style.display = 'none'; e.target.reset(); }
+        else alert('Заполните имя');
+    });
+
+    showPage('home');
+    // ========== SQLite БАЗА ДАННЫХ ==========
+let db = null;
+let dbReady = false;
+
+async function initDatabase() {
+    const statusDiv = document.getElementById('dbStatus');
+    statusDiv.textContent = 'Загрузка SQLite...';
+    
+    try {
+        const SQL = await window.initSqlJs({
+            locateFile: filename => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${filename}`
+        });
+        db = new SQL.Database();
+        
+        db.run(`CREATE TABLE IF NOT EXISTS bookings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            guest_name TEXT NOT NULL,
+            guest_phone TEXT NOT NULL,
+            room_name TEXT,
+            check_in TEXT,
+            check_out TEXT,
+            created_at TEXT
+        )`);
+        
+        dbReady = true;
+        const result = db.exec("SELECT COUNT(*) FROM bookings");
+        const count = result[0]?.values[0][0] || 0;
+        statusDiv.textContent = 'БД готова | Бронирований: ' + count;
+        console.log('SQLite БД инициализирована');
+    } catch (error) {
+        console.error('Ошибка загрузки БД:', error);
+        statusDiv.textContent = 'Ошибка загрузки БД';
+    }
+}
+
+function saveBookingToDB(name, phone, room, checkIn, checkOut) {
+    if (!dbReady || !db) {
+        console.log('БД не готова, сохраняем в localStorage');
+        const bookings = JSON.parse(localStorage.getItem('bookings') || '[]');
+        bookings.push({
+            id: Date.now(),
+            guest_name: name,
+            guest_phone: phone,
+            room_name: room,
+            check_in: checkIn,
+            check_out: checkOut,
+            created_at: new Date().toISOString()
+        });
+        localStorage.setItem('bookings', JSON.stringify(bookings));
+        return false;
+    }
+    
+    try {
+        db.run(`INSERT INTO bookings (guest_name, guest_phone, room_name, check_in, check_out, created_at) 
+                VALUES (?, ?, ?, ?, ?, ?)`, 
+                [name, phone, room, checkIn, checkOut, new Date().toISOString()]);
+        
+        const result = db.exec("SELECT COUNT(*) FROM bookings");
+        const count = result[0].values[0][0];
+        const statusDiv = document.getElementById('dbStatus');
+        if (statusDiv) statusDiv.textContent = 'БД: ' + count + ' бронирований';
+        
+        console.log('Бронь сохранена в SQLite:', {name, phone, room, checkIn, checkOut});
+        return true;
+    } catch (error) {
+        console.error('Ошибка записи в БД:', error);
+        return false;
+    }
+}
+
+document.getElementById('bookingForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    
+    const name = document.getElementById('guestName')?.value || '';
+    const phone = document.getElementById('guestPhone')?.value || '';
+    const room = document.getElementById('roomSelect')?.value || '';
+    const checkIn = document.getElementById('checkIn')?.value || '';
+    const checkOut = document.getElementById('checkOut')?.value || '';
+    
+    if (!name || !phone) {
+        alert("Пожалуйста, заполните имя и телефон");
+        return;
+    }
+    
+    const saved = saveBookingToDB(name, phone, room, checkIn, checkOut);
+    
+    if (saved) {
+        alert("Бронь сохранена в базу данных SQLite!\n\nИмя: " + name + "\nДом: " + room);
+    } else {
+        alert("Бронь сохранена в localStorage (резервное хранилище)");
+    }
+    
+    document.getElementById('bookingModal').style.display = 'none';
+    e.target.reset();
+});
+</script>
+</body>
+</html>
